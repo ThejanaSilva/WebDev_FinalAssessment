@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int       @id @default(autoincrement())
+  nid              String    @unique
+  name             String
+  age              Int
+  address          String
+  latitude         Float?
+  longitude        Float?
+  profession       String
+  email            String    @unique
+  affiliation      String?
+  password         String
+  role             String    @default("CITIZEN") // CITIZEN, OFFICER, COMPANY
+  isVerified       Boolean   @default(false)
+  qualifications   String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  isActive         Boolean   @default(true) // For deactivating (e.g., deceased)
+
+  documents        Document[]
+  complaints       Complaint[] @relation("CitizenComplaints")
+  replies          Complaint[] @relation("OfficerReplies")
+  contacts         Contact[]
+}
+
+model Document {
+  id        Int      @id @default(autoincrement())
+  type      String   // CV, PASSPORT, BIRTH_CERTIFICATE, etc.
+  filePath  String
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Complaint {
+  id        Int      @id @default(autoincrement())
+  content   String
+  citizenId Int
+  citizen   User     @relation("CitizenComplaints", fields: [citizenId], references: [id], onDelete: Cascade)
+  reply     String?
+  officerId Int?
+  officer   User?    @relation("OfficerReplies", fields: [officerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Contact {
+  id          Int      @id @default(autoincrement())
+  name        String
+  phoneNumber String
+  relation    String
+  citizenId   Int
+  citizen     User     @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+}
